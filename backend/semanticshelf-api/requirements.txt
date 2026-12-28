@@ -1,10 +1,6 @@
-fastapi
-psycopg2-binary
-python-dotenv
-requests
-SQLAlchemy
-uvicorn
-torch
+-r requirements-runtime.txt
 
+# Local development, reference model and test suite.
+torch
 pytest
 httpx

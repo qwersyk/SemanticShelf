@@ -1,0 +1,6 @@
+fastapi==0.162.2
+psycopg2-binary==2.9.13
+python-dotenv==1.2.4
+requests==2.34.2
+SQLAlchemy==2.1.8
+uvicorn==0.54.0
