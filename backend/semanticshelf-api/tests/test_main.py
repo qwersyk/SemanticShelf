@@ -147,3 +147,16 @@ def test_relevant_for_history(monkeypatch):
 
     assert response.status_code == 200
     assert response.json()["items"][0]["title"] == "Test Book"
+
+
+def test_readiness_does_not_disclose_database_error(monkeypatch):
+    from sqlalchemy.exc import SQLAlchemyError
+
+    def unavailable():
+        raise SQLAlchemyError("private connection details")
+
+    monkeypatch.setattr(main.engine, "connect", unavailable)
+    response = client.get("/api/ready")
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Catalogue unavailable"}
+    assert client.get("/api/health").status_code == 200

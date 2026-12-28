@@ -4,3 +4,5 @@ dist
 coverage
 .git
 npm-debug.log*
+.env*
+.npmrc

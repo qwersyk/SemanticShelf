@@ -100,29 +100,33 @@
   </div>
 </div>
 
-@if (isLoading()) {
+@if (error()) {
+  <p role="alert" class="px-4 pb-8 text-center">{{ error() }}</p>
+}
+@if (isLoading() && !books().length) {
   <div class="flex min-h-40 justify-center items-center">
     <span class="loading loading-spinner loading-md"></span>
   </div>
-} @else {
+} @else if (!error() || books().length) {
   <section class="px-4 sm:px-8 lg:px-16 xl:px-32 pb-16">
     <div class="grid grid-cols-2 sm:grid-cols-3 sm:gap-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-8 xl:grid-cols-5 xl:gap-10 justify-items-center">
       @for (book of books(); track book.id) {
         <app-preview-book [book]="book"></app-preview-book>
       } @empty {
         <p class="col-span-full text-center text-neutral-400">
-          No books found
+          Keine Bücher gefunden
         </p>
       }
     </div>
 
-    @if (isSearchPage()) {
+    @if (hasMore()) {
       <div class="flex justify-center mt-10">
         <button
           class="btn hover:text-base-content"
+          [disabled]="isLoading()"
           (click)="loadMoreBooks()"
         >
-          Noch
+          {{ isLoading() ? 'Wird geladen…' : 'Mehr laden' }}
         </button>
       </div>
     }

@@ -25,12 +25,23 @@ SemanticShelf ist eine Webanwendung für die HTL-Bibliothek. Bücher können ges
   <img alt="Buchdetail" src="docs/screenshots/book-detail-light.png">
 </picture>
 
-## Voraussetzungen
+## Betrieb mit Docker Compose
 
-- PostgreSQL mit pgvector
-- Python 3
-- Node.js und npm
-- Optional: Docker
+Die Produktion verwendet `main` und die Datei `docker-compose.yml` im Projektstamm.
+Der Dienst `web` liefert die Angular-Anwendung auf Port 3000 aus und leitet
+`/api/` an FastAPI weiter. Nur `web` bekommt eine öffentliche Domain. Die
+Datenbank und die API veröffentlichen keine Ports. Das externe PostgreSQL-Volume
+bleibt beim Austausch des Stacks erhalten.
+
+Für die Einrichtung, den Umzug eines bestehenden Katalogs und die
+Wiederherstellung siehe [Betriebsanleitung](docs/production.md).
+Die Produktion verwendet den OpenAI-Suchindex und die eingebettete Rust-Bibliothek
+für Genres. Die separate Embedding-API wird nur für den lokalen E5-Workflow benötigt.
+
+## Lokale Arbeit mit dem E5-Katalog
+
+Für den lokalen Import werden PostgreSQL mit pgvector, Python 3.12 und für das
+Frontend Node.js 24 mit npm benötigt.
 
 ## Datenbank vorbereiten
 
@@ -119,31 +130,21 @@ docker run --rm -p 8001:8000 --env-file .env semanticshelf-api
 
 ## Frontend starten
 
-Die Backend-URL wird in `frontend/semanticshelf/src/environments/environment.ts` gesetzt:
-
-```ts
-export const environment = {
-  apiUrl: 'http://localhost:8001',
-};
-```
-
-Start:
+`npm start` leitet Anfragen unter `/api/` an den lokalen Server auf
+`127.0.0.1:8001` weiter. Die Anwendung benötigt keine feste API-Domain.
 
 ```bash
 cd frontend/semanticshelf
-npm install
+npm ci
 npm start
 ```
 
-Optional mit Docker:
+## Tests
 
 ```bash
 cd frontend/semanticshelf
-docker build -t semanticshelf-frontend .
-docker run --rm -p 3000:3000 semanticshelf-frontend
+npm test -- --watch=false
 ```
-
-## Tests
 
 ```bash
 cd backend/embedding-api

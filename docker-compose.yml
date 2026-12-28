@@ -1,0 +1,79 @@
+services:
+  database:
+    build: ./backend/database
+    restart: unless-stopped
+    stop_grace_period: 60s
+    command: ["postgres", "-c", "shared_buffers=48MB", "-c", "max_connections=30", "-c", "jit=off"]
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB:?Set POSTGRES_DB}"
+      POSTGRES_USER: "${POSTGRES_USER:?Set POSTGRES_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}"
+      SHELF_API_PASSWORD: "${SHELF_API_PASSWORD:?Set SHELF_API_PASSWORD}"
+    volumes:
+      - catalog:/var/lib/postgresql/data
+    networks: [storage]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 30s
+      timeout: 5s
+      retries: 4
+      start_period: 30s
+      start_interval: 2s
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+  api:
+    build: ./backend/semanticshelf-api
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgresql+psycopg2://shelf_api:${SHELF_API_PASSWORD:?Set SHELF_API_PASSWORD}@database:5432/${POSTGRES_DB:?Set POSTGRES_DB}"
+      DATABASE_SCHEMA: semanticshelf
+      CORS_ALLOW_ALL: "false"
+      SEARCH_PROVIDER: openai
+      OPENAI_API_KEY: "${OPENAI_API_KEY:?Set OPENAI_API_KEY}"
+      OPENAI_EMBEDDING_MODEL: "${OPENAI_EMBEDDING_MODEL:-text-embedding-3-large}"
+    networks: [storage, frontend]
+    read_only: true
+    tmpfs: ["/tmp:size=16m,mode=1777,noexec,nosuid,nodev"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+  web:
+    build: ./frontend/semanticshelf
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    expose: ["3000"]
+    networks: [frontend]
+    read_only: true
+    tmpfs: ["/tmp:size=16m,mode=1777,noexec,nosuid,nodev"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "-T", "4", "http://127.0.0.1:3000/api/health"]
+      interval: 45s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+      start_interval: 3s
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+networks:
+  storage:
+    internal: true
+  frontend: {}
+
+volumes:
+  catalog:
+    external: true
+    name: "${SHELF_VOLUME:?Set SHELF_VOLUME to the existing PostgreSQL volume}"

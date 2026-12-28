@@ -18,5 +18,5 @@ RUN python -c "from app.ml.predictor import predict_book_genres; assert len(pred
 
 EXPOSE 8000
 HEALTHCHECK --interval=60s --timeout=5s --start-period=15s --start-interval=3s --retries=3 \
-    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health',timeout=3).close()"]
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/ready',timeout=4).close()"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

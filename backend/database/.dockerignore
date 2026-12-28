@@ -1,0 +1,4 @@
+*
+!schema.sql
+!migrations/001_openai_catalog.sql
+!reader.sql

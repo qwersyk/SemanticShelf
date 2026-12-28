@@ -1,104 +1,85 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import {BookApiService} from '../../core/services/book-api-service';
-import {PreviewBook} from '../../core/models/preview-book';
-import {PreviewBookComponent} from '../preview-book/preview-book';
-import { LucideAngularModule,} from 'lucide-angular';
-import {Router} from '@angular/router';
-import {HistoryService } from '../../core/services/history';
-
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { distinctUntilChanged, map, Subscription } from 'rxjs';
+import { BookApiService } from '../../core/services/book-api-service';
+import { PreviewBook } from '../../core/models/preview-book';
+import { PreviewBookComponent } from '../preview-book/preview-book';
+import { HistoryService } from '../../core/services/history';
 
 @Component({
   selector: 'app-catalog',
   standalone: true,
-  imports: [PreviewBookComponent, LucideAngularModule],
+  imports: [PreviewBookComponent],
   templateUrl: './catalog.html',
   styleUrl: './catalog.scss',
 })
 export class Catalog {
   private readonly api = inject(BookApiService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly history = inject(HistoryService);
+  private readonly destroyRef = inject(DestroyRef);
+  private request?: Subscription;
+  private activeQuery = '';
+
   readonly books = signal<PreviewBook[]>([]);
-  readonly isLoading = signal<boolean>(false);
+  readonly isLoading = signal(false);
+  readonly isSearchPage = signal(false);
+  readonly hasMore = signal(false);
   readonly error = signal('');
-  private router = inject(Router);
-  readonly query = signal(decodeURIComponent(this.router.url.valueOf().slice(8) ?? ""));
-  readonly isSearchPage = computed(() => this.router.url.startsWith('/search'));
-  private offset = 12;
-  historyService = inject(HistoryService);
+  readonly query = signal('');
 
-
-  searchBooks(): void {
-    this.offset = 12;
-    const query = this.query().trim();
-    this.isLoading.set(true);
-    if (!query) {
+  constructor() {
+    this.route.paramMap.pipe(
+      map(params => params.get('q')?.trim() ?? ''),
+      distinctUntilChanged(),
+      takeUntilDestroyed(),
+    ).subscribe(query => {
+      this.query.set(query);
+      this.activeQuery = query;
+      this.isSearchPage.set(Boolean(query));
       this.books.set([]);
-      this.isLoading.set(false);
-      return;
-    }
-    this.api.searchBook(this.query()).subscribe({
-      next: (results) => {
-        this.books.set(results.items);
+      this.hasMore.set(false);
+      this.load(0);
+    });
+  }
+
+  private load(offset: number) {
+    this.request?.unsubscribe();
+    this.error.set('');
+    this.isLoading.set(true);
+    const response = this.activeQuery
+      ? this.api.searchBook(this.activeQuery, offset)
+      : this.api.postBooksRelevant(this.history.getBooks());
+    this.request = response.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: page => {
+        this.books.update(current => offset ? [...current, ...page.items] : page.items);
+        this.hasMore.set(page.total !== null && page.items.length > 0 && this.books().length < page.total);
         this.isLoading.set(false);
       },
-      error: (err) => {
-        this.error.set('Error occurred while searching books');
+      error: () => {
+        this.error.set('Die Bücher konnten nicht geladen werden. Bitte versuche es erneut.');
         this.isLoading.set(false);
       },
     });
   }
-  startPage(): void {
-    if(this.query()){
-      this.searchBooks()
 
-    }else {
-      this.error.set('');
-      this.isLoading.set(true);
-      setTimeout(() => {
-        this.api.postBooksRelevant(this.historyService.getBooks()).subscribe({
-          next: (results) => {
-            this.books.set(results.items ?? []);
-            this.isLoading.set(false);
-          },
-          error: (err) => {
-            this.error.set('Error occurred while loading books');
-            this.books.set([]);
-            this.isLoading.set(false);
-          },
-        });
-      }, 500);
-    }
-
-
-  }
-
-
-  goToSearch(): void {
+  goToSearch() {
     const query = this.query().trim();
-    if (!query) {
+    if (!query) return;
+    if (query === this.activeQuery) {
+      if (!this.isLoading()) this.load(0);
       return;
     }
-    this.searchBooks();
-    this.router.navigate([`/search/${query}`]);
+    void this.router.navigate(['/search', query]);
   }
-  loadMoreBooks(): void {
-    let newBooks: PreviewBook[] = []
-      this.api.searchBook(this.query() , this.offset).subscribe({
-        next: (results) => {
-          newBooks = results.items;
-          this.offset += newBooks.length;
-          this.books.update(currentBooks => [...currentBooks, ...newBooks]);
-        } , error: (err) => {
-          this.error.set('Error occurred while loading books');
-        }
-      })
 
+  loadMoreBooks() {
+    if (this.hasMore() && !this.isLoading()) this.load(this.books().length);
+  }
 
-  }
-  back(): void {
-    this.offset = 12;
-    this.router.navigate(['/']);
-  }
-  ngOnInit() {
-    this.startPage();
+  back() {
+    void this.router.navigate(['/']);
   }
 }

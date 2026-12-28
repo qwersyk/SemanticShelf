@@ -6,7 +6,9 @@
   <app-book [book]="currentBook"></app-book>
 }
 
-@if (isLoading()) {
+@if (error()) {
+  <p role="alert" class="px-4 pb-8 text-center">{{ error() }}</p>
+} @else if (isLoading()) {
   <div class="flex min-h-40 items-center justify-center">
     <span class="loading loading-spinner loading-md"></span>
   </div>
@@ -21,7 +23,7 @@
         <app-preview-book [book]="book"></app-preview-book>
       } @empty {
         <p class="col-span-full text-center text-neutral-400">
-          No books found
+          Keine Bücher gefunden
         </p>
       }
     </div>

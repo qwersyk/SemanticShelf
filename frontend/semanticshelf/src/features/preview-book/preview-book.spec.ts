@@ -1,18 +1,24 @@
+import { provideRouter } from '@angular/router';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { PreviewBook } from './preview-book';
+import { PreviewBookComponent } from './preview-book';
 
-describe('PreviewBook', () => {
-  let component: PreviewBook;
-  let fixture: ComponentFixture<PreviewBook>;
+describe('PreviewBookComponent', () => {
+  let component: PreviewBookComponent;
+  let fixture: ComponentFixture<PreviewBookComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [PreviewBook],
+      providers: [provideRouter([])],
+      imports: [PreviewBookComponent],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(PreviewBook);
+    fixture = TestBed.createComponent(PreviewBookComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('book', {
+      id: 17, title: 'Lesen', authors: [], year: null,
+      language: null, cover_url: null, score: null,
+    });
     await fixture.whenStable();
   });
 

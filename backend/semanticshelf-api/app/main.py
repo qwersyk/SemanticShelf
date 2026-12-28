@@ -3,6 +3,9 @@ import re
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from requests import RequestException
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.database import engine
 
 from app.database import get_book, get_genres_for_book, get_relevant_books_for_book, get_relevant_books_for_history, search_books
 from app.embedding import embed_query
@@ -36,6 +39,16 @@ def parse_search_query(query):
 
 @app.get("/api/health")
 def health():
+    return {"status": "ok"}
+
+
+@app.get("/api/ready", include_in_schema=False)
+def ready():
+    try:
+        with engine.connect() as connection:
+            connection.exec_driver_sql("SELECT id FROM book LIMIT 1").close()
+    except SQLAlchemyError:
+        raise HTTPException(status_code=503, detail="Catalogue unavailable") from None
     return {"status": "ok"}
 
 

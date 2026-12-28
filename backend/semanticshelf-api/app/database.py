@@ -7,7 +7,11 @@ DEFAULT_EMBEDDING_TYPE = "title_author"
 
 engine = create_engine(
     DATABASE_URL,
-    connect_args={"options": f"-csearch_path={DATABASE_SCHEMA}"}
+    pool_pre_ping=True,
+    pool_size=3,
+    max_overflow=5,
+    pool_timeout=5,
+    connect_args={"options": f"-csearch_path={DATABASE_SCHEMA}", "connect_timeout": 4},
 )
 
 

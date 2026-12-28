@@ -13,6 +13,10 @@ describe('BookCover', () => {
 
     fixture = TestBed.createComponent(BookCover);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('book', {
+      id: 17, title: 'Lesen', authors: [], year: null,
+      language: null, cover_url: null, score: null,
+    });
     await fixture.whenStable();
   });
 

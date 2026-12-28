@@ -27,7 +27,7 @@ Initial deployment
 6. python backend/scripts/catalog.py embed --run YYYY-MM-editorial
 7. Validate coverage, descriptions, retrieval and recommendations before rollout.
 8. Set backend SEARCH_PROVIDER=openai, OPENAI_EMBEDDING_MODEL=text-embedding-3-large,
-   and OPENAI_API_KEY. Index and query dimensions are 1536. Deploy the dev branch.
+   and OPENAI_API_KEY. Index and query dimensions are 1536. Deploy the root Compose file from main.
 
 Recurring improvement
 Use a NEW --run ID and the budget explicitly authorized for that period. init never
