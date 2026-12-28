@@ -36,7 +36,11 @@ services:
       SEARCH_PROVIDER: openai
       OPENAI_API_KEY: "${OPENAI_API_KEY:?Set OPENAI_API_KEY}"
       OPENAI_EMBEDDING_MODEL: "${OPENAI_EMBEDDING_MODEL:-text-embedding-3-large}"
-    networks: [storage, frontend]
+    networks:
+      storage: {}
+      frontend:
+        # The proxy also joins a shared network that can contain other services named api.
+        aliases: [semanticshelf-catalog-api]
     read_only: true
     tmpfs: ["/tmp:size=16m,mode=1777,noexec,nosuid,nodev"]
     security_opt: ["no-new-privileges:true"]

@@ -3,7 +3,8 @@
 Deploy the root `docker-compose.yml` from `main` as one Compose service.
 Attach the HTTPS domain to `web` on port 3000 with path `/`. In Dokploy,
 enable environment file generation and disable volume name randomization.
-The API resolves `database` through the private storage network. Only
+Nginx resolves the private alias `semanticshelf-catalog-api` to avoid
+collisions with other apps on the shared proxy network. The API resolves `database` through the private storage network. Only
 the web service needs access to the reverse proxy. Keep administrative
 credentials in protected settings and out of the image build contexts.
 
